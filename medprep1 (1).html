@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedPrep - Flashcard App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        /* Simple transition for screen changes */
+        .screen {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .flashcard {
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+        .flashcard.is-flipped {
+            transform: rotateY(180deg);
+        }
+        .flashcard-face {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flashcard-back {
+            transform: rotateY(180deg);
+        }
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+    </style>
+</head>
+<body class="bg-gray-200 flex items-center justify-center min-h-screen">
+
+    <!-- Mobile App Container -->
+    <div class="w-full max-w-sm h-[800px] max-h-[90vh] bg-white rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+
+        <!-- Main Content Area -->
+        <main id="main-content" class="flex-1 overflow-y-auto p-6">
+
+            <!-- Screen: Home -->
+            <div id="home-screen" class="screen space-y-6">
+                <h1 class="text-2xl font-bold text-center text-gray-800">MedPrep</h1>
+                <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                    <h2 class="font-semibold text-gray-700">Progress Summary</h2>
+                    <p id="progress-summary-deck-name" class="text-sm text-gray-500 mb-2">No deck tested yet</p>
+                    <div class="w-full bg-gray-200 rounded-full h-2.5">
+                        <div id="progress-summary-bar" class="bg-blue-500 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <p id="progress-summary-percentage" class="text-xs text-gray-500 mt-2">0% Completed</p>
+                    <p id="progress-summary-review-time" class="text-xs text-gray-400 mt-1">Next Review in 8 Hours</p>
+                </div>
+                <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
+                    <h2 class="font-semibold text-gray-700">Start Studying</h2>
+                    <button data-target="self-test-setup-screen" class="nav-button w-full text-left text-blue-600 hover:text-blue-700">Self Test Mode</button>
+                    <button data-target="review-screen" class="nav-button w-full text-left text-blue-600 hover:text-blue-700">Review Spaced Repetition</button>
+                </div>
+                <div class="p-4 bg-gray-50 border border-gray-200 rounded-xl">
+                    <h2 class="font-semibold text-gray-700">My Decks</h2>
+                    <p id="home-my-decks-count" class="text-sm text-gray-500">My Created Decks: 0/2</p>
+                    <ul id="home-my-decks-list" class="text-sm text-gray-600 mt-2 space-y-1">
+                        <!-- User-created decks will be listed here -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Screen: Decks -->
+            <div id="decks-screen" class="screen hidden space-y-6">
+                 <h1 class="text-2xl font-bold text-center text-gray-800">MedPrep</h1>
+                 <div class="relative">
+                    <input type="text" placeholder="Search for decks" class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z" /></svg>
+                 </div>
+                 
+                 <!-- My Decks Section -->
+                 <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <h2 class="font-semibold text-gray-700">My Decks</h2>
+                        <span id="my-decks-count" class="text-sm text-gray-500">0/2 used</span>
+                    </div>
+                    <div id="my-decks-container" class="space-y-3 mb-4">
+                        <!-- My Decks will be populated here by JS -->
+                    </div>
+                     <button id="create-new-deck-btn" data-target="create-deck-screen" class="nav-button w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">Create a new deck</button>
+                 </div>
+                 
+                 <!-- Downloaded Decks Section -->
+                 <div>
+                    <h2 class="font-semibold text-gray-700 mb-2 mt-6">Downloaded Decks</h2>
+                    <div id="downloaded-decks-container" class="space-y-3">
+                        <!-- Downloaded Decks will be populated here by JS -->
+                    </div>
+                 </div>
+                 
+                 <!-- Available Decks (Store) Section -->
+                 <div>
+                    <h2 class="font-semibold text-gray-700 mb-2 mt-6">Available Decks (Store)</h2>
+                    <div id="premade-decks-container" class="space-y-3">
+                        <!-- Pre-Made Decks available for download will be populated here by JS -->
+                    </div>
+                 </div>
+            </div>
+
+            <!-- Screen: Create Deck -->
+            <div id="create-deck-screen" class="screen hidden">
+                <div class="flex items-center justify-between mb-6">
+                     <button data-target="decks-screen" class="nav-button text-gray-600 hover:text-gray-800">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                     </button>
+                     <h1 class="text-xl font-bold text-gray-800">Create A New Deck</h1>
+                     <button id="save-deck-btn" class="text-gray-600 hover:text-gray-800">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                     </button>
+                </div>
+                <div class="space-y-4">
+                    <input id="new-deck-name" type="text" placeholder="Enter Deck Name" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <input id="new-deck-properties" type="text" placeholder="Enter Properties (Optional)" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <h3 class="font-semibold text-gray-700 mt-6 mb-4">Cards</h3>
+                <div id="create-deck-card-list" class="space-y-4">
+                    <div class="p-4 border border-gray-300 rounded-xl flex items-start space-x-4 card-input-group">
+                        <span class="text-2xl font-bold text-gray-500 pt-2">1</span>
+                        <div class="flex-1 space-y-3">
+                            <input type="text" placeholder="Enter Definition" class="w-full px-4 py-3 bg-violet-200 text-violet-800 placeholder-violet-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 card-definition">
+                            <input type="text" placeholder="Enter the answer" class="w-full px-4 py-3 bg-pink-200 text-pink-800 placeholder-pink-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500 card-answer">
+                        </div>
+                    </div>
+                    <div class="p-4 border border-gray-300 rounded-xl flex items-start space-x-4 card-input-group">
+                        <span class="text-2xl font-bold text-gray-500 pt-2">2</span>
+                        <div class="flex-1 space-y-3">
+                            <input type="text" placeholder="Enter Definition" class="w-full px-4 py-3 bg-violet-200 text-violet-800 placeholder-violet-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 card-definition">
+                            <input type="text" placeholder="Enter the answer" class="w-full px-4 py-3 bg-pink-200 text-pink-800 placeholder-pink-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500 card-answer">
+                        </div>
+                    </div>
+                </div>
+                <button id="add-card-btn" class="w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors mt-6 disabled:bg-gray-400 disabled:cursor-not-allowed">Add Card</button>
+            </div>
+
+            <!-- Screen: Self Test Setup -->
+            <div id="self-test-setup-screen" class="screen hidden">
+                <div class="flex items-center mb-6">
+                     <button data-target="home-screen" class="nav-button text-gray-600 hover:text-gray-800 mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                     </button>
+                     <h1 class="text-xl font-bold text-gray-800 text-center flex-1">Self Test</h1>
+                </div>
+                <div class="text-gray-600 space-y-3 mb-8">
+                    <p>This Self-Test helps you learn.</p>
+                    <p>Mark <strong>Easy</strong> if you answered it right.</p>
+                    <p>Mark <strong>Hard</strong> if you got it wrong or struggled. Hard cards are scheduled for future Space Repetition review.</p>
+                </div>
+                <div id="self-test-deck-box" class="flex items-center p-4 bg-gray-50 border border-gray-300 rounded-xl mb-8">
+                    <div class="mr-4 text-gray-600"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>
+                    <div><p id="self-test-deck-name" class="font-semibold">Circulatory System</p><p id="self-test-deck-cards" class="text-sm text-gray-500">20 cards</p></div>
+                </div>
+                <div id="self-test-no-deck-warning" class="hidden text-center text-red-500 p-4 bg-red-50 border border-red-300 rounded-xl mb-8">
+                    You have no decks to study. Please create a deck or download one from the store.
+                </div>
+                <div class="space-y-4">
+                     <button id="change-deck-btn" data-target="decks-screen" class="nav-button w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors">Change Deck</button>
+                     <button id="start-test-btn" data-target="test-screen" class="nav-button w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed">Start Test</button>
+                </div>
+            </div>
+
+            <!-- Screen: Deck Detail -->
+            <div id="deck-detail-screen" class="screen hidden">
+                 <div class="flex items-center mb-6">
+                     <button data-target="decks-screen" class="nav-button text-gray-600 hover:text-gray-800 mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                     </button>
+                     <h1 id="deck-detail-title" class="text-xl font-bold text-gray-800">Deckname</h1>
+                </div>
+                <p class="text-center text-gray-500 mb-6">Deck properties</p>
+                <div id="deck-detail-cards" class="space-y-4">
+                    <!-- Cards will be populated here by JS -->
+                </div>
+            </div>
+
+            <!-- Screen: Test -->
+            <div id="test-screen" class="screen hidden">
+                <h1 id="test-progress-header" class="text-xl font-bold text-center text-gray-800 mb-8">Deckname's Test 1/20</h1>
+                
+                <div class="relative h-64 perspective-1000">
+                    <div id="flashcard" class="flashcard w-full h-full absolute cursor-pointer">
+                        <!-- Front of card -->
+                        <div class="flashcard-face flashcard-front absolute w-full h-full flex items-center justify-center bg-violet-500 rounded-3xl p-6">
+                            <h2 id="flashcard-definition" class="text-3xl font-bold text-white text-center">Definition</h2>
+                        </div>
+                        <!-- Back of card -->
+                        <div class="flashcard-face flashcard-back absolute w-full h-full flex items-center justify-center bg-pink-500 rounded-3xl p-6">
+                            <h2 id="flashcard-answer" class="text-3xl font-bold text-white text-center">Answer</h2>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-8 space-y-3">
+                    <button id="mark-easy-btn" class="w-full bg-green-600 text-white font-semibold py-3 rounded-xl hover:bg-green-700 transition-colors disabled:bg-green-300 disabled:cursor-not-allowed">Mark As Easy</button>
+                    <button id="mark-hard-btn" class="w-full bg-red-600 text-white font-semibold py-3 rounded-xl hover:bg-red-700 transition-colors disabled:bg-red-300 disabled:cursor-not-allowed">Mark As Hard</button>
+                    <button id="next-card-btn" class="w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors disabled:bg-blue-300 disabled:cursor-not-allowed">Next</button>
+                </div>
+            </div>
+
+             <!-- Screen: Results -->
+            <div id="results-screen" class="screen hidden text-center pt-8">
+                <h1 class="text-xl font-bold text-gray-800">Results</h1>
+                <h2 id="results-deck-name" class="text-3xl font-bold text-gray-800 my-6">Deck Name</h2>
+                <div class="text-gray-600 space-y-2 mb-8">
+                    <p>Number Of Correct Answers: <span id="results-correct">15</span></p>
+                    <p>Number Of Incorrect Answers: <span id="results-incorrect">5</span></p>
+                </div>
+                <div class="bg-green-500 text-white rounded-2xl p-6 flex items-center justify-center space-x-4 max-w-xs mx-auto mb-10">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8V4H8a4 4 0 0 0-4 4v8a4 4 0 0 0 4 4h8a4 4 0 0 0 4-4V8h-4z"/><path d="M9 12l2 2 4-4"/></svg>
+                    <p class="text-2xl font-bold">Total Score: <span id="results-total-score">15/20</span></p>
+                </div>
+                <div class="space-y-4">
+                    <button data-target="review-screen" class="nav-button w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors">Go to Review Space Repetition</button>
+                    <button data-target="home-screen" class="nav-button w-full bg-blue-500 text-white font-semibold py-3 rounded-xl hover:bg-blue-600 transition-colors">Back</button>
+                </div>
+            </div>
+
+            <!-- Screen: Spaced Repetition Review -->
+            <div id="review-screen" class="screen hidden">
+                <div class="flex items-center mb-6">
+                     <button data-target="home-screen" class="nav-button text-gray-600 hover:text-gray-800 mr-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+                     </button>
+                     <h1 class="text-xl font-bold text-gray-800">MedPrep</h1>
+                </div>
+                <h2 class="text-center font-semibold text-gray-700">Review Space Repetition</h2>
+                <p id="review-screen-review-time" class="text-center text-gray-500 mb-8">Review in 3 Hours</p>
+                <div id="review-cards-container" class="space-y-4">
+                    <!-- Hard cards will be populated here by JS -->
+                </div>
+            </div>
+
+            <!-- Screen: Settings -->
+            <div id="settings-screen" class="screen hidden">
+                <h1 class="text-2xl font-bold text-center text-gray-800">MedPrep</h1>
+                <div class="text-center mt-8 text-gray-600">
+                    <p>A Flashcard app that helps student in medical field.</p>
+                    <p class="mt-4">version 1.0</p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Bottom Navigation Bar -->
+        <nav class="bg-gray-50 border-t border-gray-200">
+            <div class="flex justify-around items-center h-16">
+                <button data-target="home-screen" class="bottom-nav-button p-2 text-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                </button>
+                 <button data-target="decks-screen" class="bottom-nav-button p-2 text-gray-400 hover:text-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+                 <button data-target="create-deck-screen" class="bottom-nav-button p-2 text-gray-400 hover:text-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+                </button>
+                 <button data-target="settings-screen" class="bottom-nav-button p-2 text-gray-400 hover:text-blue-500">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 0 2.23l-.15.1a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l-.22-.38a2 2 0 0 0-.73-2.73l-.15-.1a2 2 0 0 1 0-2.23l.15-.1a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mainContent = document.getElementById('main-content');
+            const screens = mainContent.querySelectorAll('.screen');
+            const navButtons = document.querySelectorAll('.nav-button');
+            const bottomNavButtons = document.querySelectorAll('.bottom-nav-button');
+            const flashcard = document.getElementById('flashcard');
+            const decksScreen = document.getElementById('decks-screen');
+            const deckDetailTitle = document.getElementById('deck-detail-title');
+            const deckDetailCards = document.getElementById('deck-detail-cards');
+            const selfTestDeckName = document.getElementById('self-test-deck-name');
+            const selfTestDeckCards = document.getElementById('self-test-deck-cards');
+            const selfTestDeckBox = document.getElementById('self-test-deck-box');
+            const selfTestNoDeckWarning = document.getElementById('self-test-no-deck-warning');
+            const startTestBtn = document.getElementById('start-test-btn');
+            const changeDeckBtn = document.getElementById('change-deck-btn');
+            const addCardBtn = document.getElementById('add-card-btn');
+            const saveDeckBtn = document.getElementById('save-deck-btn');
+            const newDeckNameInput = document.getElementById('new-deck-name');
+            const createNewDeckBtn = document.getElementById('create-new-deck-btn');
+
+            // Test Screen Elements
+            const testProgressHeader = document.getElementById('test-progress-header');
+            const flashcardDefinition = document.getElementById('flashcard-definition');
+            const flashcardAnswer = document.getElementById('flashcard-answer');
+            const markEasyBtn = document.getElementById('mark-easy-btn');
+            const markHardBtn = document.getElementById('mark-hard-btn');
+            const nextCardBtn = document.getElementById('next-card-btn');
+
+            // Results Screen Elements
+            const resultsDeckName = document.getElementById('results-deck-name');
+            const resultsCorrect = document.getElementById('results-correct');
+            const resultsIncorrect = document.getElementById('results-incorrect');
+            const resultsTotalScore = document.getElementById('results-total-score');
+            
+            // Time Elements
+            const progressReviewTime = document.getElementById('progress-summary-review-time');
+            const reviewScreenReviewTime = document.getElementById('review-screen-review-time');
+
+            // --- Database ---
+            
+            // Decks created by the user (max 2)
+            let myDecks = {};
+            
+            // Decks downloaded by the user
+            let downloadedDecks = {};
+            
+            // Decks available in the store
+            let preMadeDecksStore = {
+                "Circulatory System": [
+                    { definition: "Main function of red blood cells?", answer: "To carry oxygen from the lungs to the body tissues." },
+                    { definition: "What is the heart's natural pacemaker?", answer: "The Sinoatrial (SA) node." },
+                    { definition: "What are capillaries?", answer: "Tiny blood vessels that connect arteries to veins and allow for nutrient exchange." },
+                    { definition: "What is the function of plasma?", answer: "To transport blood cells, nutrients, hormones, and waste products." },
+                    { definition: "What is the largest artery in the body?", answer: "The Aorta." },
+                    { definition: "What do pulmonary veins do?", answer: "Carry oxygenated blood from the lungs to the left atrium." },
+                    { definition: "What is blood pressure?", answer: "The force of blood pushing against the walls of the arteries." },
+                    { definition: "What is the pericardium?", answer: "A sac that surrounds the heart." },
+                    { definition: "What is systemic circulation?", answer: "The part of the cardiovascular system which carries oxygenated blood away from the heart to the body, and returns deoxygenated blood back to the heart." },
+                    { definition: "What is pulmonary circulation?", answer: "The movement of blood from the heart, to the lungs, and back to the heart." },
+                    { definition: "What is the function of platelets?", answer: "To help in blood clotting." },
+                    { definition: "What is the septum (in the heart)?", answer: "The wall that divides the heart into left and right sides." },
+                    { definition: "What are the four chambers of the heart?", answer: "Left Atrium, Right Atrium, Left Ventricle, Right Ventricle." },
+                    { definition: "What is the main function of white blood cells?", answer: "To fight infection and disease." },
+                    { definition: "What is an artery?", answer: "A blood vessel that carries blood away from the heart." },
+                    { definition: "What is a vein?", answer: "A blood vessel that carries blood toward the heart." },
+                    { definition: "What is diastole?", answer: "The phase of the heartbeat when the heart muscle relaxes and allows the chambers to fill with blood." },
+                    { definition: "What is systole?", answer: "The phase of the heartbeat when the heart muscle contracts and pumps blood from the chambers into the arteries." },
+                    { definition: "What is the tricuspid valve?", answer: "The valve between the right atrium and the right ventricle." },
+                    { definition: "What is the mitral valve (bicuspid valve)?", answer: "The valve between the left atrium and the left ventricle." }
+                ],
+                "Medical Apparatus": [
+                    { definition: "What is a stethoscope used for?", answer: "Listening to internal sounds of the body (e.g., heart, lungs)." },
+                    { definition: "What does an otoscope examine?", answer: "The ear canal and eardrum." },
+                    { definition: "What does a sphygmomanometer measure?", answer: "Blood pressure." },
+                    { definition: "What is an ophthalmoscope used for?", answer: "To inspect the retina and other parts of the eye." },
+                    { definition: "What is the function of a nebulizer?", answer: "To administer medication as a mist inhaled into the lungs." },
+                    { definition: "What is a ventilator?", answer: "A machine that supports breathing." },
+                    { definition: "What is a defibrillator used for?", answer: "To restore a normal heartbeat by sending an electric pulse to the heart." },
+                    { definition: "What is an EKG/ECG machine?", answer: "Electrocardiogram; it records the electrical activity of the heart." },
+                    { definition: "What is a pulse oximeter?", answer: "A device that measures oxygen saturation in the blood." },
+                    { definition: "What is a syringe used for?", answer: "To inject fluids into or withdraw fluids from the body." },
+                    { definition: "What is a catheter?", answer: "A thin tube inserted into the body to treat diseases or perform a surgical procedure." },
+                    { definition: "What is a scalpel?", answer: "A small, sharp knife used in surgery." },
+                    { definition: "What is a glucometer?", answer: "A device used to measure blood glucose (sugar) levels." },
+                    { definition: "What are forceps?", answer: "A handheld, hinged instrument used for grasping and holding objects." },
+                    { definition: "What is an ultrasound machine?", answer: "It uses sound waves to create images of the inside of the body." },
+                    { definition: "What is a thermometer?", answer: "An instrument for measuring body temperature." },
+                    { definition: "What is an MRI machine?", answer: "Magnetic Resonance Imaging; uses magnetic fields to create detailed images of organs." },
+                    { definition: "What is a CT scanner?", answer: "Computed Tomography; uses X-rays to create cross-sectional images." },
+                    { definition: "What is a reflex hammer?", answer: "Used to test deep tendon reflexes." },
+                    { definition: "What is a biopsy needle?", answer: "Used to extract a small sample of tissue for laboratory analysis." }
+                ],
+                "Infectious Disease": [
+                    { definition: "What is a pathogen?", answer: "A microorganism (like a bacterium or virus) that can cause disease." },
+                    { definition: "What is a virus?", answer: "An infectious agent that replicates only inside the living cells of other organisms." },
+                    { definition: "What is a bacterium?", answer: "A single-celled microorganism that can exist as an independent organism." },
+                    { definition: "What is a fungus (in medicine)?", answer: "A type of germ that can cause skin diseases like athlete's foot or ringworm." },
+                    { definition: "What is an antibiotic?", answer: "A medicine that inhibits the growth of or destroys bacteria." },
+                    { definition: "What is a vaccine?", answer: "A substance used to stimulate the production of antibodies and provide immunity against a disease." },
+                    { definition: "What does 'contagious' mean?", answer: "Spread from one person or organism to another by direct or indirect contact." },
+                    { definition: "What is an epidemic?", answer: "A widespread occurrence of an infectious disease in a community at a particular time." },
+                    { definition: "What is a pandemic?", answer: "A disease epidemic that has spread across a large region, for instance multiple continents or worldwide." },
+                    { definition: "What is 'incubation period'?", answer: "The period between exposure to an infection and the appearance of the first symptoms." },
+                    { definition: "What is malaria caused by?", answer: "A parasite (Plasmodium) transmitted by mosquitoes." },
+                    { definition: "What is tuberculosis (TB) caused by?", answer: "A bacterium (Mycobacterium tuberculosis) that mainly affects the lungs." },
+                    { definition: "What is influenza commonly called?", answer: "The flu." },
+                    { definition: "What is HIV?", answer: "Human Immunodeficiency Virus; it attacks the body's immune system." },
+                    { definition: "What is rabies?", answer: "A deadly virus spread to people from the saliva of infected animals." },
+                    { definition: "What is cholera?", answer: "An acute diarrheal illness caused by infection of the intestine with bacteria." },
+                    { definition: "What is a 'zoonotic' disease?", answer: "A disease that can be transmitted from animals to humans." },
+                    { definition: "What is 'immunity'?", answer: "The ability of an organism to resist a particular infection or toxin." },
+                    { definition: "What is sepsis?", answer: "A life-threatening complication of an infection." },
+                    { definition: "What is 'antisepsis'?", answer: "The practice of using antiseptics to prevent or reduce the risk of infection." }
+                ]
+            };
+
+            // This object holds all decks the user can study (My Decks + Downloaded)
+            let allStudibleDecks = {};
+            
+            // --- State Variables ---
+            
+            let lastDeckUsed = null; 
+            let deckProgress = {}; // To store progress like { "Deck Name": { easy: 5, total: 20 } }
+            let isChangingDeckForTest = false; // Flag to change deck selection behavior
+            let hardCardsForReview = []; // Array to store cards marked as "hard"
+            let testState = {
+                currentDeckName: null,
+                cards: [],
+                currentCardIndex: 0,
+                correctAnswers: 0,
+                incorrectAnswers: 0,
+                markedHard: false,
+                answered: false
+            };
+            let reviewTimeHours = 8; // Default review time
+
+            // --- Core Functions ---
+
+            // Function to simulate downloading a deck
+            function preDownloadDeck(deckName) {
+                if (preMadeDecksStore[deckName] && !downloadedDecks[deckName]) {
+                    downloadedDecks[deckName] = preMadeDecksStore[deckName];
+                    delete preMadeDecksStore[deckName]; // Remove from store
+                    updateAllStudibleDecks();
+                }
+            }
+
+            // Function to update the master list of all decks the user can study
+            function updateAllStudibleDecks() {
+                 allStudibleDecks = { ...myDecks, ...downloadedDecks };
+                 
+                 // Find the first available deck to set as default
+                 const studibleDeckNames = Object.keys(allStudibleDecks);
+                 if (studibleDeckNames.length > 0) {
+                     if (!lastDeckUsed || !allStudibleDecks[lastDeckUsed]) {
+                        lastDeckUsed = studibleDeckNames[0];
+                     }
+                 } else {
+                     lastDeckUsed = null;
+                 }
+                 updateSelfTestScreenStatus();
+            }
+
+            function showScreen(screenId) {
+                // Hide all screens
+                screens.forEach(screen => {
+                    screen.classList.add('hidden');
+                });
+                // Show the target screen
+                const targetScreen = document.getElementById(screenId);
+                if (targetScreen) {
+                    targetScreen.classList.remove('hidden');
+                }
+
+                // Run screen-specific logic
+                if (screenId === 'self-test-setup-screen') {
+                   updateSelfTestScreenStatus();
+                } else if (screenId === 'review-screen') {
+                    populateReviewScreen();
+                } else if (screenId === 'home-screen') {
+                    renderHomeMyDecks();
+                    renderProgressSummary();
+                } else if (screenId === 'decks-screen') {
+                    renderDecks();
+                } else if (screenId === 'create-deck-screen') {
+                    resetCreateDeckForm();
+                }
+                
+                // Don't update bottom nav for screens that aren't main sections
+                const mainScreens = ['home-screen', 'decks-screen', 'create-deck-screen', 'settings-screen'];
+                if (mainScreens.includes(screenId)) {
+                    updateBottomNav(screenId);
+                }
+            }
+            
+            function updateBottomNav(targetId) {
+                 bottomNavButtons.forEach(btn => {
+                    if (btn.dataset.target === targetId) {
+                        btn.classList.remove('text-gray-400');
+                        btn.classList.add('text-blue-500');
+                    } else {
+                        btn.classList.remove('text-blue-500');
+                        btn.classList.add('text-gray-400');
+                    }
+                });
+            }
+
+            function populateDeckDetail(deckName) {
+                const deck = allStudibleDecks[deckName];
+                if (!deck) return;
+
+                deckDetailTitle.textContent = deckName;
+                deckDetailCards.innerHTML = ''; // Clear old cards
+
+                if (deck.length > 0) {
+                    deck.forEach((card, index) => {
+                        const cardEl = document.createElement('div');
+                        cardEl.className = 'p-4 border border-gray-300 rounded-xl flex items-start space-x-4';
+                        cardEl.innerHTML = `
+                            <span class="text-2xl font-bold text-gray-500 pt-2">${index + 1}</span>
+                            <div class="flex-1 space-y-3">
+                                <div class="w-full px-4 py-3 bg-violet-200 text-violet-800 rounded-xl">${card.definition}</div>
+                                <div class="w-full px-4 py-3 bg-pink-200 text-pink-800 rounded-xl">${card.answer}</div>
+                            </div>
+                        `;
+                        deckDetailCards.appendChild(cardEl);
+                    });
+                } else {
+                     deckDetailCards.innerHTML = '<p class="text-center text-gray-500">This deck has no cards yet.</p>';
+                }
+
+                showScreen('deck-detail-screen');
+            }
+            
+            function updateReviewTime(hardCount, totalCount) {
+                if (totalCount === 0) {
+                    reviewTimeHours = 8; // Default
+                } else {
+                    const hardRatio = hardCount / totalCount;
+                    if (hardRatio > 0.5) {
+                        reviewTimeHours = 3; // Review sooner
+                    } else if (hardRatio > 0.2) {
+                        reviewTimeHours = 6;
+                    } else {
+                        reviewTimeHours = 12; // Did well, review later
+                    }
+                }
+                const timeString = `Review in ${reviewTimeHours} Hours`;
+                progressReviewTime.textContent = timeString;
+                reviewScreenReviewTime.textContent = timeString;
+            }
+            
+            function populateReviewScreen() {
+                const container = document.getElementById('review-cards-container');
+                container.innerHTML = ''; // Clear old content
+
+                if (hardCardsForReview.length === 0) {
+                    container.innerHTML = '<p class="text-center text-gray-500">No cards marked as hard to review.</p>';
+                    return;
+                }
+                
+                const groupedByDeck = hardCardsForReview.reduce((acc, card) => {
+                    if (!acc[card.deckName]) {
+                        acc[card.deckName] = [];
+                    }
+                    acc[card.deckName].push(card);
+                    return acc;
+                }, {});
+
+                for (const deckName in groupedByDeck) {
+                    const deckHeader = document.createElement('h3');
+                    deckHeader.className = 'text-lg font-semibold text-gray-700 mt-6 mb-3';
+                    deckHeader.textContent = deckName;
+                    container.appendChild(deckHeader);
+
+                    const cards = groupedByDeck[deckName];
+                    cards.forEach(card => {
+                        const cardWrapper = document.createElement('div');
+                        cardWrapper.className = 'relative h-40 perspective-1000 mb-4';
+                        cardWrapper.innerHTML = `
+                            <div class="flashcard w-full h-full absolute cursor-pointer">
+                                <div class="flashcard-face flashcard-front absolute w-full h-full flex items-center justify-center bg-violet-500 rounded-2xl p-4">
+                                    <h2 class="text-lg font-bold text-white text-center">${card.definition}</h2>
+                                </div>
+                                <div class="flashcard-face flashcard-back absolute w-full h-full flex items-center justify-center bg-pink-500 rounded-2xl p-4">
+                                    <h2 class="text-lg font-bold text-white text-center">${card.answer}</h2>
+                                </div>
+                            </div>
+                        `;
+                        container.appendChild(cardWrapper);
+
+                        const newFlashcard = cardWrapper.querySelector('.flashcard');
+                        newFlashcard.addEventListener('click', () => {
+                            newFlashcard.classList.toggle('is-flipped');
+                        });
+                    });
+                }
+            }
+            
+            function renderProgressSummary() {
+                const deckNameEl = document.getElementById('progress-summary-deck-name');
+                const progressBarEl = document.getElementById('progress-summary-bar');
+                const percentageEl = document.getElementById('progress-summary-percentage');
+
+                if (!lastDeckUsed || !allStudibleDecks[lastDeckUsed]) {
+                    deckNameEl.textContent = 'No deck tested yet';
+                    progressBarEl.style.width = '0%';
+                    percentageEl.textContent = '0% Completed';
+                    return;
+                }
+                
+                const deck = allStudibleDecks[lastDeckUsed];
+                const progress = deckProgress[lastDeckUsed];
+                const easyCount = progress ? progress.easy : 0;
+                const totalCount = deck.length;
+                const percentage = totalCount > 0 ? (easyCount / totalCount) * 100 : 0;
+
+                deckNameEl.textContent = lastDeckUsed;
+                progressBarEl.style.width = `${percentage}%`;
+                percentageEl.textContent = `${Math.round(percentage)}% Completed`;
+            }
+
+            function renderHomeMyDecks() {
+                const countElement = document.getElementById('home-my-decks-count');
+                const listElement = document.getElementById('home-my-decks-list');
+                const deckNames = Object.keys(myDecks);
+                const count = deckNames.length;
+
+                countElement.textContent = `My Created Decks: ${count}/2`;
+                listElement.innerHTML = ''; // Clear the list
+
+                if (count === 0) {
+                    const placeholder = document.createElement('li');
+                    placeholder.className = 'text-gray-400';
+                    placeholder.textContent = 'No decks created yet.';
+                    listElement.appendChild(placeholder);
+                } else {
+                    deckNames.forEach(name => {
+                        const listItem = document.createElement('li');
+                        listItem.textContent = name;
+                        listElement.appendChild(listItem);
+                    });
+                }
+            }
+
+            // Main function to render all deck lists on the Decks screen
+            function renderDecks() {
+                const myDecksContainer = document.getElementById('my-decks-container');
+                const downloadedDecksContainer = document.getElementById('downloaded-decks-container');
+                const premadeDecksContainer = document.getElementById('premade-decks-container');
+                
+                myDecksContainer.innerHTML = '';
+                downloadedDecksContainer.innerHTML = '';
+                premadeDecksContainer.innerHTML = '';
+                
+                const myDecksCount = Object.keys(myDecks).length;
+
+                // 1. Render My Decks
+                if (myDecksCount === 0) {
+                    myDecksContainer.innerHTML = '<p class="text-sm text-gray-400">No decks created yet.</p>';
+                } else {
+                    Object.keys(myDecks).forEach(deckName => {
+                        const deck = myDecks[deckName];
+                        myDecksContainer.appendChild(createDeckButton(deckName, deck.length, 'my-deck'));
+                    });
+                }
+                document.getElementById('my-decks-count').textContent = `${myDecksCount}/2 used`;
+                createNewDeckBtn.disabled = (myDecksCount >= 2);
+
+                // 2. Render Downloaded Decks
+                const downloadedDecksCount = Object.keys(downloadedDecks).length;
+                if (downloadedDecksCount === 0) {
+                    downloadedDecksContainer.innerHTML = '<p class="text-sm text-gray-400">No decks downloaded yet.</p>';
+                } else {
+                    Object.keys(downloadedDecks).forEach(deckName => {
+                        const deck = downloadedDecks[deckName];
+                        downloadedDecksContainer.appendChild(createDeckButton(deckName, deck.length, 'downloaded-deck'));
+                    });
+                }
+                
+                // 3. Render Available Pre-Made Decks (Store)
+                const availableDecksCount = Object.keys(preMadeDecksStore).length;
+                 if (availableDecksCount === 0) {
+                    premadeDecksContainer.innerHTML = '<p class="text-sm text-gray-400">No new decks available.</p>';
+                } else {
+                    Object.keys(preMadeDecksStore).forEach(deckName => {
+                        const deck = preMadeDecksStore[deckName];
+                        premadeDecksContainer.appendChild(createDeckButton(deckName, deck.length, 'premade-deck'));
+                    });
+                }
+            }
+
+            // Helper function to create a deck button element
+            function createDeckButton(deckName, cardCount, type) {
+                const deckEl = document.createElement('div');
+                deckEl.className = 'flex items-center p-4 bg-gray-50 border border-gray-300 rounded-xl cursor-pointer hover:bg-gray-100';
+                deckEl.dataset.deckName = deckName;
+
+                let iconSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>';
+                let buttonHtml = '';
+
+                if (type === 'premade-deck') {
+                    deckEl.classList.add('download-button');
+                    buttonHtml = `<button class="ml-auto bg-blue-500 text-white text-sm font-semibold px-3 py-1 rounded-lg hover:bg-blue-600">Download</button>`;
+                } else {
+                    deckEl.classList.add('deck-button'); // For viewing details or selecting
+                }
+
+                deckEl.innerHTML = `
+                    <div class="mr-4 text-gray-600">${iconSvg}</div>
+                    <div>
+                        <p class="font-semibold">${deckName}</p>
+                        <p class="text-sm text-gray-500">${cardCount} cards</p>
+                    </div>
+                    ${buttonHtml}
+                `;
+                return deckEl;
+            }
+            
+            function updateSelfTestScreenStatus() {
+                const studibleDecksCount = Object.keys(allStudibleDecks).length;
+                
+                if (studibleDecksCount === 0) {
+                    selfTestDeckBox.classList.add('hidden');
+                    selfTestNoDeckWarning.classList.remove('hidden');
+                    startTestBtn.disabled = true;
+                } else {
+                    selfTestDeckBox.classList.remove('hidden');
+                    selfTestNoDeckWarning.classList.add('hidden');
+                    startTestBtn.disabled = false;
+                    
+                    // Update to show the last used or default deck
+                    const deck = allStudibleDecks[lastDeckUsed];
+                    if (deck) {
+                        selfTestDeckName.textContent = lastDeckUsed;
+                        selfTestDeckCards.textContent = `${deck.length} cards`;
+                    }
+                }
+            }
+
+            // --- Event Handlers ---
+
+            // Handle all general navigation button clicks
+            navButtons.forEach(button => {
+                // Exclude buttons with special handling
+                if(button !== startTestBtn && button !== changeDeckBtn) {
+                    button.addEventListener('click', () => {
+                        const targetScreenId = button.dataset.target;
+                        if (targetScreenId) {
+                            showScreen(targetScreenId);
+                        }
+                    });
+                }
+            });
+
+            // Handle deck button clicks (for viewing, selecting, or downloading) using event delegation
+            decksScreen.addEventListener('click', (e) => {
+                const deckButton = e.target.closest('.deck-button');
+                const downloadButton = e.target.closest('.download-button');
+
+                if (deckButton) {
+                    const deckName = deckButton.dataset.deckName;
+                    if (deckName) {
+                        if (isChangingDeckForTest) {
+                            lastDeckUsed = deckName;
+                            isChangingDeckForTest = false; // Reset flag
+                            showScreen('self-test-setup-screen'); // Go back to setup
+                        } else {
+                            populateDeckDetail(deckName); // Default action: view details
+                        }
+                    }
+                } else if (downloadButton) {
+                    const deckName = downloadButton.dataset.deckName;
+                    if (deckName) {
+                        // This is a download action
+                        preDownloadDeck(deckName);
+                        renderDecks(); // Re-render the deck lists
+                    }
+                }
+            });
+
+            // Handle bottom navigation button clicks
+             bottomNavButtons.forEach(button => {
+                button.addEventListener('click', () => {
+                    const targetScreenId = button.dataset.target;
+                    // Reset deck changing state if navigating away
+                    isChangingDeckForTest = false; 
+                    showScreen(targetScreenId);
+                });
+            });
+
+            // Handle flashcard click to flip
+            if (flashcard) {
+                flashcard.addEventListener('click', () => {
+                    // Only allow flipping if the card hasn't been answered yet
+                    if (!testState.answered) {
+                        flashcard.classList.toggle('is-flipped');
+                    }
+                });
+            }
+
+            // --- Test Logic ---
+            
+            function startTest() {
+                const deck = allStudibleDecks[lastDeckUsed];
+                if (!deck || deck.length === 0) {
+                    updateSelfTestScreenStatus(); // Show warning
+                    return;
+                }
+
+                // Shuffle the deck
+                testState.cards = [...deck].sort(() => Math.random() - 0.5);
+                testState.currentDeckName = lastDeckUsed;
+                testState.currentCardIndex = 0;
+                testState.correctAnswers = 0;
+                testState.incorrectAnswers = 0;
+                hardCardsForReview = hardCardsForReview.filter(card => card.deckName !== testState.currentDeckName); // Clear old "hard" cards for this deck
+
+                displayCurrentCard();
+                showScreen('test-screen');
+            }
+
+            function displayCurrentCard() {
+                if (testState.currentCardIndex >= testState.cards.length) {
+                    showResults();
+                    return;
+                }
+
+                const card = testState.cards[testState.currentCardIndex];
+                testProgressHeader.textContent = `${testState.currentDeckName}'s Test ${testState.currentCardIndex + 1}/${testState.cards.length}`;
+                flashcardDefinition.textContent = card.definition;
+                flashcardAnswer.textContent = card.answer;
+                
+                // Reset flashcard and buttons for the new card
+                testState.answered = false;
+                testState.markedHard = false;
+                flashcard.classList.remove('is-flipped');
+                markEasyBtn.disabled = false;
+                markHardBtn.disabled = false;
+                nextCardBtn.disabled = true;
+            }
+            
+            function markCard(wasCorrect) {
+                if (testState.answered) return; // Prevent double-marking
+                
+                testState.answered = true;
+                markEasyBtn.disabled = true;
+                markHardBtn.disabled = true;
+                nextCardBtn.disabled = false;
+
+                if (wasCorrect) {
+                    testState.correctAnswers++;
+                } else {
+                    testState.incorrectAnswers++;
+                    testState.markedHard = true;
+                }
+            }
+
+            function advanceToNextCard() {
+                if (!testState.answered) return; // Must mark first
+
+                // Add to review list if marked hard
+                if (testState.markedHard) {
+                    const currentCard = testState.cards[testState.currentCardIndex];
+                    hardCardsForReview.push({ ...currentCard, deckName: testState.currentDeckName });
+                }
+
+                testState.currentCardIndex++;
+                displayCurrentCard();
+            }
+
+            function showResults() {
+                resultsDeckName.textContent = testState.currentDeckName;
+                resultsCorrect.textContent = testState.correctAnswers;
+                resultsIncorrect.textContent = testState.incorrectAnswers;
+                resultsTotalScore.textContent = `${testState.correctAnswers}/${testState.cards.length}`;
+                
+                // Update and save progress
+                deckProgress[testState.currentDeckName] = {
+                    easy: testState.correctAnswers,
+                    total: testState.cards.length
+                };
+                
+                // Update review time
+                updateReviewTime(testState.incorrectAnswers, testState.cards.length);
+
+                showScreen('results-screen');
+            }
+
+            startTestBtn.addEventListener('click', startTest);
+            markEasyBtn.addEventListener('click', () => markCard(true));
+            markHardBtn.addEventListener('click', () => markCard(false));
+            nextCardBtn.addEventListener('click', advanceToNextCard);
+
+            // Special handler for the Change Deck button
+            changeDeckBtn.addEventListener('click', () => {
+                isChangingDeckForTest = true;
+                showScreen('decks-screen');
+            });
+
+            // --- Create Deck Logic ---
+            
+            function resetCreateDeckForm() {
+                 newDeckNameInput.value = '';
+                 document.getElementById('new-deck-properties').value = '';
+                 const cardList = document.getElementById('create-deck-card-list');
+                 cardList.innerHTML = `
+                    <div class="p-4 border border-gray-300 rounded-xl flex items-start space-x-4 card-input-group">
+                        <span class="text-2xl font-bold text-gray-500 pt-2">1</span>
+                        <div class="flex-1 space-y-3">
+                            <input type="text" placeholder="Enter Definition" class="w-full px-4 py-3 bg-violet-200 text-violet-800 placeholder-violet-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 card-definition">
+                            <input type="text" placeholder="Enter the answer" class="w-full px-4 py-3 bg-pink-200 text-pink-800 placeholder-pink-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500 card-answer">
+                        </div>
+                    </div>
+                     <div class="p-4 border border-gray-300 rounded-xl flex items-start space-x-4 card-input-group">
+                        <span class="text-2xl font-bold text-gray-500 pt-2">2</span>
+                        <div class="flex-1 space-y-3">
+                            <input type="text" placeholder="Enter Definition" class="w-full px-4 py-3 bg-violet-200 text-violet-800 placeholder-violet-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 card-definition">
+                            <input type="text" placeholder="Enter the answer" class="w-full px-4 py-3 bg-pink-200 text-pink-800 placeholder-pink-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500 card-answer">
+                        </div>
+                    </div>
+                 `;
+                 addCardBtn.disabled = false;
+            }
+
+            // Add new card in create deck screen
+            addCardBtn.addEventListener('click', () => {
+                const cardList = document.getElementById('create-deck-card-list');
+                const cardCount = cardList.children.length;
+                
+                if (cardCount >= 20) {
+                    addCardBtn.disabled = true;
+                    return;
+                }
+                
+                const newCard = document.createElement('div');
+                newCard.className = 'p-4 border border-gray-300 rounded-xl flex items-start space-x-4 card-input-group';
+                newCard.innerHTML = `
+                    <span class="text-2xl font-bold text-gray-500 pt-2">${cardCount + 1}</span>
+                    <div class="flex-1 space-y-3">
+                        <input type="text" placeholder="Enter Definition" class="w-full px-4 py-3 bg-violet-200 text-violet-800 placeholder-violet-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-violet-500 card-definition">
+                        <input type="text" placeholder="Enter the answer" class="w-full px-4 py-3 bg-pink-200 text-pink-800 placeholder-pink-500 rounded-xl focus:outline-none focus:ring-2 focus:ring-pink-500 card-answer">
+                    </div>
+                `;
+                cardList.appendChild(newCard);
+                
+                if (cardList.children.length >= 20) {
+                    addCardBtn.disabled = true;
+                }
+            });
+
+            // Save new deck
+            saveDeckBtn.addEventListener('click', () => {
+                if (Object.keys(myDecks).length >= 2) {
+                    console.error("Maximum number of decks (2) has been reached.");
+                    // In a real app, you would show a user-friendly modal here.
+                    return;
+                }
+
+                const deckName = newDeckNameInput.value.trim();
+                if (!deckName) {
+                    console.error("Deck name is required.");
+                    newDeckNameInput.focus();
+                    return;
+                }
+                
+                if (allStudibleDecks[deckName]) {
+                    console.error("A deck with this name already exists.");
+                    newDeckNameInput.focus();
+                    return;
+                }
+
+                const newCards = [];
+                const cardInputGroups = document.querySelectorAll('#create-deck-card-list .card-input-group');
+                cardInputGroups.forEach(group => {
+                    const definition = group.querySelector('.card-definition').value.trim();
+                    const answer = group.querySelector('.card-answer').value.trim();
+                    if (definition && answer) {
+                        newCards.push({ definition, answer });
+                    }
+                });
+                
+                if (newCards.length === 0) {
+                     console.error("At least one card is required.");
+                     return;
+                }
+
+                myDecks[deckName] = newCards;
+                updateAllStudibleDecks();
+                
+                renderHomeMyDecks();
+                showScreen('decks-screen');
+            });
+
+
+            // --- Initial App Load ---
+            preDownloadDeck("Circulatory System"); // Pre-download one deck for a better first-run experience
+            updateAllStudibleDecks();
+            renderHomeMyDecks();
+            renderProgressSummary();
+            showScreen('home-screen');
+        });
+    </script>
+</body>
+</html>
+
